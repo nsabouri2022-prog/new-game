@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Match Sound to Picture!</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --card-shadow: 0 6px 0 rgba(0, 0, 0, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Fredoka', sans-serif;
+      background: linear-gradient(180deg, #e5f5ff 0%, #f7fcff 45%, #ffffff 100%);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    .bg-decor {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    header {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(6px);
+      border-bottom: 3px solid #d6ecff;
+      padding: 12px 26px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      z-index: 10;
+      box-shadow: 0 4px 12px rgba(100, 160, 210, 0.12);
+    }
+
+    .title-en {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: #1e293b;
+    }
+
+    .score-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #334155;
+      background: #f8fafc;
+      padding: 6px 16px;
+      border-radius: 20px;
+      border: 2px solid #e2e8f0;
+    }
+
+    .stars {
+      display: flex;
+      gap: 4px;
+      font-size: 1.35rem;
+      color: #cbd5e1;
+      transition: transform 0.3s;
+    }
+
+    .star.active {
+      color: #fbbf24;
+      text-shadow: 0 2px 4px rgba(245, 158, 11, 0.4);
+      transform: scale(1.15);
+    }
+
+    .game-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 1020px;
+      padding: 16px 22px 10px;
+      z-index: 5;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .columns-header {
+      display: flex;
+      justify-content: space-between;
+      padding: 0 56px 12px;
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: #1e293b;
+    }
+
+    .col-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .board {
+      position: relative;
+      display: flex;
+      justify-content: space-between;
+      align-items: stretch;
+      gap: 110px;
+    }
+
+    #lines-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .column {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      z-index: 6;
+    }
+
+    .audio-card {
+      height: 78px;
+      border-radius: 18px;
+      padding: 0 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border: 3px solid;
+      box-shadow: var(--card-shadow);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      position: relative;
+    }
+
+    .audio-card:hover {
+      transform: translateY(-2px);
+    }
+
+    .audio-card.playing {
+      transform: scale(1.03);
+      box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.3);
+    }
+
+    .audio-left-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: #1e293b;
+    }
+
+    .play-btn {
+      border: none;
+      border-radius: 22px;
+      padding: 8px 18px;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: white;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.18);
+      transition: transform 0.1s, filter 0.15s;
+    }
+
+    .play-btn:hover {
+      filter: brightness(1.06);
+    }
+
+    .play-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.18);
+    }
+
+    .pic-card {
+      height: 78px;
+      background: #ffffff;
+      border-radius: 18px;
+      padding: 6px 22px 6px 16px;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      border: 3.5px solid;
+      box-shadow: var(--card-shadow);
+      transition: transform 0.15s ease;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .pic-card:hover {
+      transform: translateY(-2px);
+    }
+
+    .pic-img {
+      width: 64px;
+      height: 64px;
+      max-width: 66px;
+      max-height: 66px;
+      object-fit: contain;
+      border-radius: 10px;
+      flex-shrink: 0;
+    }
+
+    .pic-word {
+      font-size: 1.7rem;
+      font-weight: 700;
+      color: #0f172a;
+      letter-spacing: 0.3px;
+    }
+
+    .dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 4px solid currentColor;
+      cursor: pointer;
+      flex-shrink: 0;
+      position: relative;
+      transition: transform 0.15s, background-color 0.15s;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.12);
+    }
+
+    .dot::after {
+      content: '';
+      position: absolute;
+      inset: 3px;
+      border-radius: 50%;
+      background: currentColor;
+      opacity: 0.45;
+      transition: opacity 0.15s;
+    }
+
+    .dot:hover, .dot.selected {
+      transform: scale(1.28);
+    }
+
+    .dot.selected::after, .dot.connected::after {
+      opacity: 1;
+    }
+
+    .controls {
+      margin: 22px 0 24px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 16px;
+      z-index: 10;
+    }
+
+    .ctrl-btn {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 1.15rem;
+      font-weight: 700;
+      padding: 11px 24px;
+      border-radius: 28px;
+      border: 2.5px solid #cbd5e1;
+      background: #ffffff;
+      color: #1e293b;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.08);
+      transition: all 0.15s;
+    }
+
+    .ctrl-btn:hover {
+      transform: translateY(-2px);
+      background: #f8fafc;
+    }
+
+    .ctrl-btn:active {
+      transform: translateY(2px);
+    }
+
+    .ctrl-btn.check {
+      background: #dcfce7;
+      border-color: #86efac;
+      color: #166534;
+    }
+
+    .ctrl-btn.check:hover {
+      background: #bbf7d0;
+    }
+
+    .feedback-banner {
+      position: fixed;
+      top: 82px;
+      left: 50%;
+      transform: translateX(-50%) scale(0.9);
+      background: #fef08a;
+      border: 3px solid #facc15;
+      color: #854d0e;
+      padding: 10px 26px;
+      border-radius: 30px;
+      font-size: 1.25rem;
+      font-weight: 700;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.12);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 50;
+    }
+
+    .feedback-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) scale(1);
+    }
+
+    @media (max-width: 780px) {
+      .board {
+        gap: 48px;
+      }
+      .columns-header {
+        padding: 0 15px 10px;
+        font-size: 1.1rem;
+      }
+      .audio-card, .pic-card {
+        height: 68px;
+        padding: 4px 10px;
+      }
+      .audio-left-info {
+        font-size: 1rem;
+        gap: 6px;
+      }
+      .play-btn {
+        padding: 6px 11px;
+        font-size: 0.9rem;
+      }
+      .pic-word {
+        font-size: 1.25rem;
+      }
+      .pic-img {
+        width: 52px;
+        height: 52px;
+        max-width: 54px;
+        max-height: 54px;
+      }
+      .title-en {
+        font-size: 1.3rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <svg class="bg-decor" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+    <g transform="translate(-40, 620)">
+      <path d="M0,180 A160,160 0 0,1 260,180" fill="none" stroke="#ff9aa2" stroke-width="18" opacity="0.55"/>
+      <path d="M18,180 A142,142 0 0,1 242,180" fill="none" stroke="#ffdac1" stroke-width="18" opacity="0.55"/>
+      <path d="M36,180 A124,124 0 0,1 224,180" fill="none" stroke="#e2f0cb" stroke-width="18" opacity="0.55"/>
+      <path d="M54,180 A106,106 0 0,1 206,180" fill="none" stroke="#b5ead7" stroke-width="18" opacity="0.55"/>
+      <path d="M72,180 A88,88 0 0,1 188,180" fill="none" stroke="#c7ceea" stroke-width="18" opacity="0.55"/>
+    </g>
+    <g transform="translate(1220, 120)">
+      <path d="M0,160 A140,140 0 0,1 240,160" fill="none" stroke="#ff9aa2" stroke-width="16" opacity="0.55"/>
+      <path d="M16,160 A124,124 0 0,1 224,160" fill="none" stroke="#ffdac1" stroke-width="16" opacity="0.55"/>
+      <path d="M32,160 A108,108 0 0,1 208,160" fill="none" stroke="#b5ead7" stroke-width="16" opacity="0.55"/>
+      <path d="M48,160 A92,92 0 0,1 192,160" fill="none" stroke="#c7ceea" stroke-width="16" opacity="0.55"/>
+    </g>
+    <g fill="#ffffff" opacity="0.85">
+      <circle cx="80" cy="300" r="45"/><circle cx="125" cy="290" r="55"/><circle cx="175" cy="305" r="40"/>
+      <circle cx="1320" cy="520" r="45"/><circle cx="1365" cy="505" r="55"/><circle cx="1410" cy="525" r="40"/>
+      <circle cx="60" cy="790" r="45"/><circle cx="110" cy="780" r="50"/><circle cx="240" cy="795" r="42"/>
+    </g>
+    <polygon points="110,160 116,176 133,176 119,186 124,202 110,192 96,202 101,186 87,176 104,176" fill="#fde047" stroke="#eab308" stroke-width="2"/>
+    <polygon points="1350,700 1356,716 1373,716 1359,726 1364,742 1350,732 1336,742 1341,726 1327,716 1344,716" fill="#fde047" stroke="#eab308" stroke-width="2"/>
+    <circle cx="1270" cy="140" r="7" fill="#60a5fa"/>
+    <circle cx="95" cy="480" r="6" fill="#f472b6"/>
+    <circle cx="1330" cy="370" r="7" fill="#34d399"/>
+  </svg>
+
+  <header>
+    <div class="title-en">
+      <span>🎧 Match Sound to Picture! 🎧 ✨</span>
+    </div>
+    <div class="score-box">
+      <span id="score-text">Score: 0 / 6</span>
+      <div class="stars" id="stars-box">
+        <span class="star">★</span>
+        <span class="star">★</span>
+        <span class="star">★</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="feedback-banner" id="feedback-banner">Great Job! 🌟</div>
+
+  <main class="game-wrapper">
+    <div class="columns-header">
+      <div class="col-title">🎧 Listen</div>
+      <div class="col-title">🖼️ Choose Picture</div>
+    </div>
+
+    <div class="board" id="board">
+      <svg id="lines-svg"></svg>
+      <div class="column" id="audio-col"></div>
+      <div class="column" id="pic-col"></div>
+    </div>
+
+    <div class="controls">
+      <button class="ctrl-btn" onclick="shuffleGame()">🔀 Shuffle</button>
+      <button class="ctrl-btn check" onclick="checkAnswers()">✔️ Check Answer</button>
+      <button class="ctrl-btn" onclick="restartGame()">🔄 Restart Game</button>
+    </div>
+  </main>
+
+  <script>
+    const ITEMS = [
+      {
+        id: 'deer',
+        word: 'deer',
+        speech: 'deer',
+        imgSrc: '1 (1).jpg',
+        cardBg: '#ffedd5',
+        cardBorder: '#fb923c',
+        btnBg: '#f97316',
+        dotColor: '#f97316'
+      },
+      {
+        id: 'fan',
+        word: 'fan',
+        speech: 'fan',
+        imgSrc: '1 (7).jpg',
+        cardBg: '#fef9c3',
+        cardBorder: '#facc15',
+        btnBg: '#eab308',
+        dotColor: '#eab308'
+      },
+      {
+        id: 'elephant',
+        word: 'elephant',
+        speech: 'elephant',
+        imgSrc: '1 (8).jpg',
+        cardBg: '#cffafe',
+        cardBorder: '#22d3ee',
+        btnBg: '#06b6d4',
+        dotColor: '#06b6d4'
+      },
+      {
+        id: 'fish',
+        word: 'fish',
+        speech: 'fish',
+        imgSrc: '1 (9).jpg',
+        cardBg: '#dcfce7',
+        cardBorder: '#4ade80',
+        btnBg: '#22c55e',
+        dotColor: '#22c55e'
+      },
+      {
+        id: 'elbow',
+        word: 'elbow',
+        speech: 'elbow',
+        imgSrc: '1 (10).jpg',
+        cardBg: '#f3e8ff',
+        cardBorder: '#c084fc',
+        btnBg: '#a855f7',
+        dotColor: '#a855f7'
+      },
+      {
+        id: 'foot',
+        word: 'foot',
+        speech: 'foot',
+        imgSrc: '1 (11).jpg',
+        cardBg: '#fce7f3',
+        cardBorder: '#f472b6',
+        btnBg: '#ec4899',
+        dotColor: '#ec4899'
+      }
+    ];
+
+    let leftOrder = [];
+    let rightOrder = [];
+    let connections = {};
+    let matchStatus = {};
+    let selectedLeft = null;
+    let selectedRight = null;
+    let isDragging = false;
+    let dragStartDot = null;
+    let tempLine = null;
+
+    const audioCol = document.getElementById('audio-col');
+    const picCol = document.getElementById('pic-col');
+    const svgLayer = document.getElementById('lines-svg');
+    const board = document.getElementById('board');
+
+    function speakWord(word, cardEl) {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(word);
+        utter.lang = 'en-US';
+        utter.rate = 0.78;
+        utter.pitch = 1.08;
+
+        const voices = window.speechSynthesis.getVoices();
+        const preferred = voices.find(v =>
+          v.lang.startsWith('en') &&
+          (v.name.includes('Google US English') || v.name.includes('Samantha') || v.name.includes('Zira') || v.name.includes('Natural'))
+        ) || voices.find(v => v.lang.startsWith('en'));
+        if (preferred) utter.voice = preferred;
+
+        if (cardEl) {
+          cardEl.classList.add('playing');
+          utter.onend = () => cardEl.classList.remove('playing');
+          utter.onerror = () => cardEl.classList.remove('playing');
+        }
+        window.speechSynthesis.speak(utter);
+      }
+    }
+
+    function playTone(type) {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        if (type === 'connect') {
+          osc.frequency.setValueAtTime(520, ctx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(680, ctx.currentTime + 0.12);
+          gain.gain.setValueAtTime(0.12, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.14);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.15);
+        } else if (type === 'success') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(523.25, ctx.currentTime);
+          osc.frequency.setValueAtTime(659.25, ctx.currentTime + 0.12);
+          osc.frequency.setValueAtTime(783.99, ctx.currentTime + 0.24);
+          osc.frequency.setValueAtTime(1046.50, ctx.currentTime + 0.36);
+          gain.gain.setValueAtTime(0.18, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.65);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.65);
+        } else if (type === 'tryagain') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(320, ctx.currentTime);
+          osc.frequency.linearRampToValueAtTime(260, ctx.currentTime + 0.22);
+          gain.gain.setValueAtTime(0.12, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.25);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.25);
+        }
+      } catch (e) {}
+    }
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function showBanner(msg) {
+      const banner = document.getElementById('feedback-banner');
+      banner.textContent = msg;
+      banner.classList.add('show');
+      setTimeout(() => banner.classList.remove('show'), 2200);
+    }
+
+    function initGame() {
+      leftOrder = shuffleArray(ITEMS);
+      rightOrder = shuffleArray(ITEMS);
+      if (leftOrder.every((item, idx) => item.id === rightOrder[idx].id)) {
+        rightOrder.reverse();
+      }
+      connections = {};
+      matchStatus = {};
+      selectedLeft = null;
+      selectedRight = null;
+      renderBoard();
+      updateScoreDisplay(0);
+    }
+
+    function renderBoard() {
+      audioCol.innerHTML = '';
+      picCol.innerHTML = '';
+
+      leftOrder.forEach((item, index) => {
+        const visualTheme = ITEMS[index];
+        const card = document.createElement('div');
+        card.className = 'audio-card';
+        card.style.backgroundColor = visualTheme.cardBg;
+        card.style.borderColor = visualTheme.cardBorder;
+
+        card.innerHTML = `
+          <div class="audio-left-info">
+            <span style="font-size:1.45rem;">🔊</span>
+            <span>🎧 Listen #${index + 1}</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:12px;">
+            <button class="play-btn" style="background:${visualTheme.btnBg};">PLAY ▶</button>
+            <div class="dot left-dot" data-id="${item.id}" data-color="${visualTheme.dotColor}" style="color:${visualTheme.dotColor};"></div>
+          </div>
+        `;
+
+        const playBtn = card.querySelector('.play-btn');
+        playBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          speakWord(item.speech, card);
+        });
+
+        card.addEventListener('click', (e) => {
+          if (!e.target.classList.contains('dot')) {
+            speakWord(item.speech, card);
+          }
+        });
+
+        audioCol.appendChild(card);
+      });
+
+      rightOrder.forEach((item, index) => {
+        const visualTheme = ITEMS[index];
+        const card = document.createElement('div');
+        card.className = 'pic-card';
+        card.style.borderColor = visualTheme.cardBorder;
+
+        card.innerHTML = `
+          <div class="dot right-dot" data-id="${item.id}" style="color:${visualTheme.dotColor};"></div>
+          <img class="pic-img" src="${encodeURI(item.imgSrc)}" alt="${item.word}" />
+          <div class="pic-word">${item.word}</div>
+        `;
+
+        card.addEventListener('click', () => {
+          handleRightSelect(item.id);
+        });
+
+        picCol.appendChild(card);
+      });
+
+      setupDotInteractions();
+      drawLines();
+    }
+
+    function setupDotInteractions() {
+      document.querySelectorAll('.left-dot').forEach(dot => {
+        dot.addEventListener('pointerdown', (e) => {
+          e.stopPropagation();
+          const id = dot.dataset.id;
+          isDragging = true;
+          dragStartDot = { side: 'left', id, el: dot };
+          selectedLeft = id;
+          selectedRight = null;
+          updateSelectedDots();
+          createTempLine(dot);
+        });
+
+        dot.addEventListener('click', (e) => {
+          e.stopPropagation();
+          handleLeftSelect(dot.dataset.id);
+        });
+      });
+
+      document.querySelectorAll('.right-dot').forEach(dot => {
+        dot.addEventListener('pointerdown', (e) => {
+          e.stopPropagation();
+          const id = dot.dataset.id;
+          isDragging = true;
+          dragStartDot = { side: 'right', id, el: dot };
+          selectedRight = id;
+          selectedLeft = null;
+          updateSelectedDots();
+          createTempLine(dot);
+        });
+
+        dot.addEventListener('click', (e) => {
+          e.stopPropagation();
+          handleRightSelect(dot.dataset.id);
+        });
+      });
+    }
+
+    function handleLeftSelect(id) {
+      if (connections[id]) {
+        delete connections[id];
+        delete matchStatus[id];
+      }
+      selectedLeft = (selectedLeft === id) ? null : id;
+      if (selectedLeft && selectedRight) {
+        makeConnection(selectedLeft, selectedRight);
+      }
+      updateSelectedDots();
+      drawLines();
+    }
+
+    function handleRightSelect(id) {
+      for (const lId in connections) {
+        if (connections[lId] === id) {
+          delete connections[lId];
+          delete matchStatus[lId];
+        }
+      }
+      selectedRight = (selectedRight === id) ? null : id;
+      if (selectedLeft && selectedRight) {
+        makeConnection(selectedLeft, selectedRight);
+      }
+      updateSelectedDots();
+      drawLines();
+    }
+
+    function makeConnection(leftId, rightId) {
+      for (const lId in connections) {
+        if (connections[lId] === rightId) {
+          delete connections[lId];
+          delete matchStatus[lId];
+        }
+      }
+      connections[leftId] = rightId;
+      matchStatus[leftId] = 'neutral';
+      selectedLeft = null;
+      selectedRight = null;
+      playTone('connect');
+      updateSelectedDots();
+      drawLines();
+    }
+
+    function updateSelectedDots() {
+      document.querySelectorAll('.left-dot').forEach(d => {
+        const id = d.dataset.id;
+        d.classList.toggle('selected', selectedLeft === id);
+        d.classList.toggle('connected', Boolean(connections[id]));
+      });
+      document.querySelectorAll('.right-dot').forEach(d => {
+        const id = d.dataset.id;
+        const isConnected = Object.values(connections).includes(id);
+        d.classList.toggle('selected', selectedRight === id);
+        d.classList.toggle('connected', isConnected);
+      });
+    }
+
+    function getDotCenter(dotEl) {
+      const boardRect = board.getBoundingClientRect();
+      const dotRect = dotEl.getBoundingClientRect();
+      return {
+        x: dotRect.left - boardRect.left + dotRect.width / 2,
+        y: dotRect.top - boardRect.top + dotRect.height / 2
+      };
+    }
+
+    function createCurvedPath(p1, p2) {
+      const dx = Math.abs(p2.x - p1.x) * 0.45;
+      return `M ${p1.x} ${p1.y} C ${p1.x + dx} ${p1.y}, ${p2.x - dx} ${p2.y}, ${p2.x} ${p2.y}`;
+    }
+
+    function createTempLine(startDotEl) {
+      removeTempLine();
+      const p = getDotCenter(startDotEl);
+      tempLine = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      tempLine.setAttribute('d', `M ${p.x} ${p.y} L ${p.x} ${p.y}`);
+      tempLine.setAttribute('stroke', '#38bdf8');
+      tempLine.setAttribute('stroke-width', '5');
+      tempLine.setAttribute('stroke-dasharray', '7 7');
+      tempLine.setAttribute('stroke-linecap', 'round');
+      tempLine.setAttribute('fill', 'none');
+      svgLayer.appendChild(tempLine);
+    }
+
+    function removeTempLine() {
+      if (tempLine && tempLine.parentNode) {
+        tempLine.parentNode.removeChild(tempLine);
+      }
+      tempLine = null;
+    }
+
+    window.addEventListener('pointermove', (e) => {
+      if (!isDragging || !dragStartDot || !tempLine) return;
+      const boardRect = board.getBoundingClientRect();
+      const p1 = getDotCenter(dragStartDot.el);
+      const p2 = {
+        x: e.clientX - boardRect.left,
+        y: e.clientY - boardRect.top
+      };
+      tempLine.setAttribute('d', createCurvedPath(p1, p2));
+    });
+
+    window.addEventListener('pointerup', (e) => {
+      if (!isDragging) return;
+      isDragging = false;
+      removeTempLine();
+
+      const target = document.elementFromPoint(e.clientX, e.clientY);
+      const targetDot = target ? target.closest('.dot') : null;
+
+      if (targetDot && dragStartDot) {
+        if (dragStartDot.side === 'left' && targetDot.classList.contains('right-dot')) {
+          makeConnection(dragStartDot.id, targetDot.dataset.id);
+        } else if (dragStartDot.side === 'right' && targetDot.classList.contains('left-dot')) {
+          makeConnection(targetDot.dataset.id, dragStartDot.id);
+        }
+      }
+      dragStartDot = null;
+    });
+
+    function drawLines() {
+      const existingTemp = tempLine;
+      svgLayer.innerHTML = '';
+      if (existingTemp) svgLayer.appendChild(existingTemp);
+
+      for (const [leftId, rightId] of Object.entries(connections)) {
+        const leftDot = document.querySelector(`.left-dot[data-id="${leftId}"]`);
+        const rightDot = document.querySelector(`.right-dot[data-id="${rightId}"]`);
+        if (!leftDot || !rightDot) continue;
+
+        const p1 = getDotCenter(leftDot);
+        const p2 = getDotCenter(rightDot);
+        const status = matchStatus[leftId] || 'neutral';
+
+        let strokeColor = leftDot.dataset.color || '#38bdf8';
+        let dashArray = '7 7';
+
+        if (status === 'correct') {
+          strokeColor = '#22c55e';
+          dashArray = 'none';
+        } else if (status === 'wrong') {
+          strokeColor = '#ef4444';
+          dashArray = '6 6';
+        }
+
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('d', createCurvedPath(p1, p2));
+        path.setAttribute('stroke', strokeColor);
+        path.setAttribute('stroke-width', '5.5');
+        if (dashArray !== 'none') path.setAttribute('stroke-dasharray', dashArray);
+        path.setAttribute('stroke-linecap', 'round');
+        path.setAttribute('fill', 'none');
+        svgLayer.appendChild(path);
+      }
+    }
+
+    function checkAnswers() {
+      const totalConnected = Object.keys(connections).length;
+      if (totalConnected === 0) {
+        showBanner('Connect a sound to a picture first! 🎧');
+        return;
+      }
+
+      let correctCount = 0;
+      for (const [leftId, rightId] of Object.entries(connections)) {
+        if (leftId === rightId) {
+          matchStatus[leftId] = 'correct';
+          correctCount++;
+        } else {
+          matchStatus[leftId] = 'wrong';
+        }
+      }
+
+      drawLines();
+      updateScoreDisplay(correctCount);
+
+      if (correctCount === ITEMS.length) {
+        playTone('success');
+        showBanner('Awesome! 6 / 6 All Correct! 🎉⭐⭐⭐');
+      } else if (correctCount > 0) {
+        playTone('tryagain');
+        showBanner(`You got ${correctCount} / 6! Fix the red lines 💪`);
+      } else {
+        playTone('tryagain');
+        showBanner('Listen again and try once more! 🎧');
+      }
+    }
+
+    function updateScoreDisplay(correctCount) {
+      document.getElementById('score-text').textContent = `Score: ${correctCount} / 6`;
+      const stars = document.querySelectorAll('.star');
+      stars.forEach((star, i) => {
+        if (correctCount >= (i + 1) * 2) {
+          star.classList.add('active');
+        } else {
+          star.classList.remove('active');
+        }
+      });
+    }
+
+    function shuffleGame() {
+      initGame();
+      showBanner('Shuffled! Ready to listen 🔀');
+    }
+
+    function restartGame() {
+      connections = {};
+      matchStatus = {};
+      selectedLeft = null;
+      selectedRight = null;
+      updateSelectedDots();
+      drawLines();
+      updateScoreDisplay(0);
+      showBanner('Game Restarted! 🔄');
+    }
+
+    window.addEventListener('resize', drawLines);
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.onvoiceschanged = () => {};
+    }
+
+    initGame();
+  </script>
+</body>
+</html>
